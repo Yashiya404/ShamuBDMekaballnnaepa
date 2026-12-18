@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Happy Birthda</title>
+  <style>
+    :root {
+      --theme: #6b21a8;
+      --theme-light: #a855f7;
+      --theme-soft: rgba(107, 33, 168, 0.12);
+      --bg-top: #f6ecfd;
+      --bg-mid: #ecdcfa;
+      --bg-bottom: #e2ccf5;
+      --ink: #2a1340;
+      --muted: #6a5380;
+      --card: rgba(255, 255, 255, 0.78);
+      --border: rgba(255, 255, 255, 0.9);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(160deg, var(--bg-top), var(--bg-mid) 52%, var(--bg-bottom));
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .page {
+      position: relative;
+      z-index: 2;
+      max-width: 420px;
+      margin: 0 auto;
+      padding: 16px 14px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    header.hero {
+      width: 100%;
+      text-align: center;
+      padding: 14px 14px;
+      border-radius: 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 10px 28px rgba(107, 33, 168, 0.14);
+      animation: floatIn 0.8s ease both;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--theme);
+      background: var(--theme-soft);
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      font-size: clamp(1.7rem, 8vw, 2.2rem);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, var(--theme), var(--theme-light));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 6px;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+
+    .photo-card {
+      width: 190px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 8px;
+      box-shadow: 0 8px 22px rgba(107, 33, 168, 0.14);
+    }
+
+    .photo-frame {
+      aspect-ratio: 4 / 5;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #efe0fb;
+    }
+
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cake-section {
+      width: 100%;
+      text-align: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px 10px 12px;
+      box-shadow: 0 10px 28px rgba(107, 33, 168, 0.14);
+    }
+
+    .cake-section h2 {
+      font-size: 1.05rem;
+      color: var(--theme);
+    }
+
+    /* Cake is built at 320x250 and scaled down to 70% */
+    .cake-wrap {
+      width: 224px;
+      height: 175px;
+      margin: 0 auto;
+    }
+
+    .cake-stage {
+      position: relative;
+      width: 320px;
+      height: 250px;
+      transform: scale(0.7);
+      transform-origin: top left;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .cake-half {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      width: 240px;
+      height: 155px;
+      transform: translateX(-50%);
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+    }
+
+    .cake-half.left { clip-path: inset(0 50% 0 0); }
+    .cake-half.right { clip-path: inset(0 0 0 50%); }
+
+    .cake-stage.cut .cake-half.left {
+      transform: translateX(calc(-50% - 34px)) rotate(-5deg);
+    }
+
+    .cake-stage.cut .cake-half.right {
+      transform: translateX(calc(-50% + 34px)) rotate(5deg);
+    }
+
+    .plate {
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 280px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 35%, #ffffff, #d8c6ea);
+      box-shadow: 0 10px 24px rgba(66, 20, 100, 0.22);
+    }
+
+    .cake-base {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 210px;
+      height: 112px;
+      border-radius: 18px 18px 24px 24px;
+      background: linear-gradient(180deg, #a855f7 0%, #6b21a8 70%, #54187f 100%);
+      box-shadow: inset 0 -10px 0 rgba(30, 5, 50, 0.2);
+    }
+
+    .icing {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 216px;
+      height: 46px;
+      border-radius: 22px 22px 28px 28px;
+      background: #fbf5ff;
+      box-shadow: 0 6px 0 #e4ccf7;
+    }
+
+    .candles {
+      position: absolute;
+      bottom: 122px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 24px;
+    }
+
+    .candle {
+      width: 12px;
+      height: 42px;
+      border-radius: 6px;
+      background: repeating-linear-gradient(
+        45deg,
+        #6b21a8,
+        #6b21a8 6px,
+        #ffffff 6px,
+        #ffffff 12px
+      );
+      position: relative;
+    }
+
+    .flame {
+      position: absolute;
+      top: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 14px;
+      height: 20px;
+      border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+      background: radial-gradient(circle at 50% 70%, #fff176, #ff9800 65%, #ff5722);
+      animation: flicker 0.25s infinite alternate;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .blown .flame {
+      opacity: 0;
+      transform: translateX(-50%) scale(0.2);
+    }
+
+    .knife-line {
+      position: absolute;
+      top: 38px;
+      bottom: 18px;
+      left: 50%;
+      width: 3px;
+      transform: translateX(-50%) scaleY(0);
+      transform-origin: top;
+      background: linear-gradient(180deg, #fff, var(--theme));
+      border-radius: 99px;
+      transition: transform 0.35s ease;
+      z-index: 5;
+    }
+
+    .cake-stage.cut .knife-line { transform: translateX(-50%) scaleY(1); }
+
+    .wish-banner {
+      margin-top: 4px;
+      min-height: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--theme);
+    }
+
+    @keyframes flicker {
+      from { transform: translateX(-50%) scale(0.95) rotate(-3deg); }
+      to { transform: translateX(-50%) scale(1.06) rotate(3deg); }
+    }
+
+    @keyframes floatIn {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fx-canvas"></canvas>
+
+  <main class="page">
+    <header class="hero">
+      <div class="badge">Best 😏 Friend </div>
+      <h1>Happy Birthday!</h1>
+      <p>
+        Wishing you a year filled with laughter, big wins, calm mornings, and every happiness you Blaa Blaaa. 
+      </p>
+    </header>
+
+    <article class="photo-card">
+      <div class="photo-frame">
+        <img src="1.jpg" alt="Favorite memory" />
+      </div>
+    </article>
+
+    <section class="cake-section">
+      <h2>Make a Wish & Cut the Cake</h2>
+
+      <div class="cake-wrap">
+        <div class="cake-stage" id="cake-stage">
+          <div class="plate"></div>
+          <div class="knife-line"></div>
+
+          <div class="cake-half left">
+            <div class="candles">
+              <div class="candle"><div class="flame"></div></div>
+              <div class="candle"><div class="flame"></div></div>
+            </div>
+            <div class="cake-base"><div class="icing"></div></div>
+          </div>
+
+          <div class="cake-half right">
+            <div class="candles">
+              <div class="candle"><div class="flame"></div></div>
+              <div class="candle"><div class="flame"></div></div>
+            </div>
+            <div class="cake-base"><div class="icing"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wish-banner" id="wish-banner"></div>
+    </section>
+  </main>
+
+  <script>
+    const cakeStage = document.getElementById("cake-stage");
+    const wishBanner = document.getElementById("wish-banner");
+    let cutTime = 0;
+
+    const particles = [];
+
+    function spawnConfettiBurst(count = 90) {
+      const colors = ["#6b21a8", "#a855f7", "#ffb703", "#2ec4b6", "#ff758f"];
+      const rect = cakeStage.getBoundingClientRect();
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: rect.left + rect.width / 2 + (Math.random() - 0.5) * 160,
+          y: rect.top + 50,
+          vx: (Math.random() - 0.5) * 8,
+          vy: -Math.random() * 7 - 3,
+          size: 4 + Math.random() * 5,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.25,
+          color: colors[i % colors.length],
+          life: 110 + Math.random() * 40
+        });
+      }
+    }
+
+    function cutCake() {
+      if (cakeStage.classList.contains("cut")) return;
+      cakeStage.classList.add("cut", "blown");
+      cutTime = Date.now();
+      wishBanner.textContent = "Wish made & cake sliced! 🎉";
+      spawnConfettiBurst(90);
+    }
+
+    function resetCake() {
+      cakeStage.classList.remove("cut", "blown");
+      wishBanner.textContent = "";
+    }
+
+    // Hover (desktop) and touch (mobile) both cut the cake
+    cakeStage.addEventListener("pointerenter", cutCake);
+    cakeStage.addEventListener("pointerdown", cutCake);
+
+    // Tap again (after a short delay) to reset
+    cakeStage.addEventListener("click", () => {
+      if (cakeStage.classList.contains("cut") && Date.now() - cutTime > 1200) {
+        resetCake();
+      }
+    });
+
+    // Canvas: Flying Birds + Confetti
+    const canvas = document.getElementById("fx-canvas");
+    const ctx = canvas.getContext("2d");
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener("resize", resize);
+
+    const birds = Array.from({ length: 6 }, (_, i) => ({
+      x: Math.random() * window.innerWidth,
+      y: 40 + i * 38 + Math.random() * 25,
+      speed: 0.8 + Math.random() * 0.8,
+      wingPhase: Math.random() * Math.PI * 2,
+      scale: 0.55 + Math.random() * 0.45
+    }));
+
+    function drawBird(b) {
+      const flap = Math.sin(b.wingPhase) * 9 * b.scale;
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.strokeStyle = "rgba(107, 33, 168, 0.55)";
+      ctx.lineWidth = 2.2 * b.scale;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-14 * b.scale, flap * 0.4);
+      ctx.quadraticCurveTo(-6 * b.scale, -flap, 0, 0);
+      ctx.quadraticCurveTo(6 * b.scale, -flap, 14 * b.scale, flap * 0.4);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function loop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (const b of birds) {
+        b.x += b.speed;
+        b.wingPhase += 0.14;
+        if (b.x > canvas.width + 40) {
+          b.x = -40;
+          b.y = 40 + Math.random() * 220;
+        }
+        drawBird(b);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.22;
+        p.rot += p.vRot;
+        p.life -= 1;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = Math.max(0, p.life / 120);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        ctx.restore();
+
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
